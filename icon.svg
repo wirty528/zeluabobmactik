@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0055ff"/>
+      <stop offset="65%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <radialGradient id="bomb" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <circle cx="395" cy="115" r="56" fill="#fef08a"/>
+  <rect x="0" y="340" width="512" height="70" fill="#0284c7"/>
+  <rect x="0" y="395" width="512" height="117" fill="#f59e0b"/>
+  <rect x="246" y="255" width="20" height="190" rx="6" fill="#d97706" stroke="#0f172a" stroke-width="8"/>
+  <circle cx="224" cy="264" r="112" fill="url(#bomb)" stroke="#0f172a" stroke-width="12"/>
+  <rect x="196" y="130" width="56" height="36" rx="10" fill="#334155" stroke="#0f172a" stroke-width="8"/>
+  <path d="M224 130 C244 82, 304 72, 336 104" fill="none" stroke="#d97706" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="342" cy="108" r="24" fill="#facc15"/>
+  <circle cx="342" cy="108" r="12" fill="#fff7ed"/>
+  <ellipse cx="182" cy="222" rx="28" ry="18" transform="rotate(-28 182 222)" fill="rgba(255,255,255,0.28)"/>
+</svg>

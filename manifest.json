@@ -1,0 +1,25 @@
+{
+  "name": "zeluabobmactik — Пляжный Бомб-Волейбол",
+  "short_name": "zeluabobmactik",
+  "description": "Мистер Pu vs Мистер Z: мобильный пляжный волейбол с бомбой 1 на 1.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b2545",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

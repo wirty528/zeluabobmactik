@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="zeluabobmactik" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0284c7" />
+
+  <meta property="og:title" content="zeluabobmactik — Пляжный Бомб-Волейбол 1 на 1" />
+  <meta property="og:description" content="Мистер Pu vs Мистер Z! Бомба с фитилём, смэши, бот и игра с другом по коду." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="icon-512.png" />
+
+  <title>zeluabobmactik — Бомб-Волейбол (Beta)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-512.png" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Верхний игровой HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-side hud-left">
+        <div class="player-tag blue" id="p1Name">МИСТЕР PU</div>
+        <div class="touches-row" id="p1Touches" title="Касания (макс. 3)">
+          <span class="touch-dot"></span>
+          <span class="touch-dot"></span>
+          <span class="touch-dot"></span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-meta">
+          <span class="mode-badge" id="hudModeBadge">💣 БОМБА</span>
+          <span class="rally-pill" id="rallyPill">0</span>
+        </div>
+        <div class="hud-actions">
+          <span id="netPill" class="net-pill hidden">● 0мс</span>
+          <button id="soundBtn" class="icon-btn" aria-label="Звук">🔊</button>
+          <button id="pauseBtn" class="icon-btn" aria-label="Пауза">⏸</button>
+        </div>
+      </div>
+
+      <div class="hud-side hud-right">
+        <div class="player-tag red" id="p2Name">МИСТЕР Z</div>
+        <div class="touches-row" id="p2Touches" title="Касания (макс. 3)">
+          <span class="touch-dot"></span>
+          <span class="touch-dot"></span>
+          <span class="touch-dot"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Нижняя панель сенсорного управления -->
+    <div id="touchControls" class="hidden">
+      <div class="move-pad" id="movePad">
+        <button id="btnLeft" class="ctrl-btn dir-btn" aria-label="Влево">◀</button>
+        <button id="btnRight" class="ctrl-btn dir-btn" aria-label="Вправо">▶</button>
+      </div>
+
+      <div class="action-pad">
+        <button id="btnSpike" class="ctrl-btn spike" aria-label="Смэш">
+          <span class="btn-ico">💥</span>
+          <span class="btn-lbl">СМЭШ</span>
+        </button>
+        <button id="btnJump" class="ctrl-btn jump" aria-label="Прыжок">
+          <span class="btn-ico">▲</span>
+          <span class="btn-lbl">ПРЫЖ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <div id="menuOverlay" class="overlay menu-overlay">
+      <div class="menu-shell">
+        <header class="menu-top">
+          <span class="beta-pill">BETA v0.9.5</span>
+          <div class="menu-top-actions">
+            <button id="menuHelpBtn" class="mini-circle-btn" aria-label="Как установить на iPhone">📲</button>
+            <button id="menuSoundBtn" class="mini-circle-btn" aria-label="Звук">🔊</button>
+          </div>
+        </header>
+
+        <div class="brand">
+          <h1 class="brand-title">zeluabobmactik</h1>
+          <p class="brand-sub">Мистер Pu vs Мистер Z • Пляжный бомб-волейбол</p>
+        </div>
+
+        <div class="menu-card">
+          <!-- Выбор бойца -->
+          <div class="section-label">Твой боец</div>
+          <div class="fighter-cards" id="fighterRow">
+            <button class="fighter-card active" data-fighter="pu">
+              <div class="fc-avatar">
+                <img src="sprites/pu_idle.png" alt="Мистер Pu" />
+              </div>
+              <div class="fc-info">
+                <span class="fc-name">Мистер Pu</span>
+                <span class="fc-tag">Выбран</span>
+              </div>
+            </button>
+            <button class="fighter-card" data-fighter="z">
+              <div class="fc-avatar">
+                <img src="sprites/z_win.png" alt="Мистер Z" />
+              </div>
+              <div class="fc-info">
+                <span class="fc-name">Мистер Z</span>
+                <span class="fc-tag">Выбрать</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Быстрая игра с ботом -->
+          <button id="quickPlayBtn" class="hero-btn">
+            <span class="hero-main">⚡ БЫСТРАЯ ИГРА С БОТОМ</span>
+            <span class="hero-meta" id="quickPlayMeta">Мистер Pu • 💣 Бомба • Норм • до 5</span>
+          </button>
+
+          <!-- Удобный выбор режима -->
+          <div class="section-label">Режим игры</div>
+          <div class="mode-cards" id="modeRow">
+            <button class="mode-card active" data-mode="bomb">
+              <span class="mc-ico">💣</span>
+              <span class="mc-title">Бомба</span>
+              <span class="mc-desc">Горит фитиль</span>
+            </button>
+            <button class="mode-card" data-mode="turbo">
+              <span class="mc-ico">🔥</span>
+              <span class="mc-title">Турбо</span>
+              <span class="mc-desc">Быстрый бой</span>
+            </button>
+            <button class="mode-card" data-mode="classic">
+              <span class="mc-ico">🏐</span>
+              <span class="mc-title">Классика</span>
+              <span class="mc-desc">Пляжный мяч</span>
+            </button>
+          </div>
+
+          <!-- Настройки бота и длины матча -->
+          <div class="settings-grid">
+            <div class="setting-col">
+              <div class="section-label">Бот</div>
+              <div class="seg-row" id="diffRow">
+                <button class="seg-btn" data-diff="easy">Лёгк</button>
+                <button class="seg-btn active" data-diff="normal">Норм</button>
+                <button class="seg-btn" data-diff="hard">Про</button>
+              </div>
+            </div>
+            <div class="setting-col">
+              <div class="section-label">До очков</div>
+              <div class="seg-row" id="winRow">
+                <button class="seg-btn active" data-win="5">5</button>
+                <button class="seg-btn" data-win="7">7</button>
+                <button class="seg-btn" data-win="10">10</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Кнопка сетевой игры -->
+          <button id="openNetBtn" class="friend-btn">
+            <span class="fb-left">📡 Играть с другом</span>
+            <span class="fb-tag">Wi-Fi / Раздача</span>
+          </button>
+        </div>
+
+        <div class="controls-legend">
+          <span>📱 Телефон: кнопки снизу (можно водить пальцем по ◀ ▶)</span>
+          <span class="desktop-only">⌨️ ПК: A/D, W/Space, E/Shift</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА: ИГРА С ДРУГОМ -->
+    <div id="netOverlay" class="overlay hidden">
+      <div class="panel net-panel">
+        <div class="panel-head">
+          <h2>📡 Игра с другом</h2>
+          <button id="closeNetBtn" class="close-x" aria-label="Закрыть">✕</button>
+        </div>
+        <p class="net-desc">
+          Работает через раздачу интернета с телефона, 4G или Wi-Fi. Создатель играет выбранным бойцом, друг получает второго.
+        </p>
+
+        <div class="net-tabs">
+          <button class="net-tab active" id="tabCreate">Создать комнату</button>
+          <button class="net-tab" id="tabJoin">Войти по коду</button>
+        </div>
+
+        <div id="paneCreate" class="net-pane">
+          <div class="host-mode-note" id="hostModeNote">Мистер Pu • 💣 Бомба • до 5 очков</div>
+          <button id="createRoomBtn" class="hero-btn compact">Создать комнату</button>
+
+          <div id="roomCreatedArea" class="room-box hidden">
+            <div class="room-code-label">Код комнаты:</div>
+            <div class="room-code" id="roomCodeDisplay">----</div>
+            <div class="room-share-row">
+              <button id="shareLinkBtn" class="share-btn">📤 Отправить другу</button>
+              <button id="copyCodeBtn" class="mini-btn">📋 Код</button>
+            </div>
+            <div class="waiting-pill">
+              <span class="pulse-dot"></span> Ждём второго игрока…
+            </div>
+          </div>
+        </div>
+
+        <div id="paneJoin" class="net-pane hidden">
+          <label class="input-label" for="joinCodeInput">Введи 4-значный код друга:</label>
+          <div class="join-row">
+            <input id="joinCodeInput" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button id="joinRoomBtn" class="friend-btn compact">Войти</button>
+          </div>
+        </div>
+
+        <div id="netStatus" class="net-status"></div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА: КАК УСТАНОВИТЬ НА IPHONE -->
+    <div id="helpOverlay" class="overlay hidden">
+      <div class="panel help-panel">
+        <div class="panel-head">
+          <h2>📲 Установка на iPhone</h2>
+          <button id="closeHelpBtn" class="close-x" aria-label="Закрыть">✕</button>
+        </div>
+        <ol class="help-steps">
+          <li>Открой сайт игры в браузере <b>Safari</b>.</li>
+          <li>Нажми кнопку <b>«Поделиться»</b> (квадрат со стрелкой вверх внизу экрана).</li>
+          <li>Выбери <b>«На экран „Домой“»</b> → <b>«Добавить»</b>.</li>
+          <li>Готово! <b>zeluabobmactik</b> появится как обычное приложение на весь экран, а игра с ботом будет работать даже без интернета.</li>
+        </ol>
+        <button id="closeHelpOkBtn" class="hero-btn compact">Понятно!</button>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА: ПАУЗА -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="panel pause-panel">
+        <h2>ПАУЗА</h2>
+        <p class="pause-sub" id="pauseSub">zeluabobmactik • Beta</p>
+        <div class="end-actions">
+          <button id="resumeBtn" class="hero-btn compact">▶ Продолжить</button>
+          <button id="pauseRestartBtn" class="friend-btn compact">🔁 Заново</button>
+          <button id="pauseMenuBtn" class="ghost-btn">🏠 В главное меню</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА: КОНЕЦ МАТЧА -->
+    <div id="endOverlay" class="overlay hidden">
+      <div class="panel end-panel">
+        <div class="end-portrait-wrap">
+          <img id="endPortrait" class="end-portrait" src="sprites/pu_win.png" alt="Результат" />
+        </div>
+        <h2 id="endTitle">ПОБЕДА!</h2>
+        <p id="endSubtitle">Счёт 5 : 2</p>
+        <div class="end-stats" id="endStats">Лучший розыгрыш: 0 ударов</div>
+        <div class="end-actions">
+          <button id="rematchBtn" class="hero-btn compact">🔁 Реванш</button>
+          <button id="endMenuBtn" class="ghost-btn">🏠 В меню</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="network.js"></script>
+  <script src="game.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
