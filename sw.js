@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zeluabobmactik-beta-v5';
+const CACHE_NAME = 'zeluabobmactik-beta-v6';
 const ASSETS = [
   './',
   './index.html',

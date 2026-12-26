@@ -92,6 +92,22 @@
   const rematchBtn = document.getElementById('rematchBtn');
   const endMenuBtn = document.getElementById('endMenuBtn');
 
+  const readyOverlay = document.getElementById('readyOverlay');
+  const readyRoomCode = document.getElementById('readyRoomCode');
+  const readyModeLine = document.getElementById('readyModeLine');
+  const readySlot0 = document.getElementById('readySlot0');
+  const readySlot1 = document.getElementById('readySlot1');
+  const readyImg0 = document.getElementById('readyImg0');
+  const readyImg1 = document.getElementById('readyImg1');
+  const readyName0 = document.getElementById('readyName0');
+  const readyName1 = document.getElementById('readyName1');
+  const readyStatus0 = document.getElementById('readyStatus0');
+  const readyStatus1 = document.getElementById('readyStatus1');
+  const readyCountdown = document.getElementById('readyCountdown');
+  const readyConfirmBtn = document.getElementById('readyConfirmBtn');
+  const readyLeaveBtn = document.getElementById('readyLeaveBtn');
+  const readyHint = document.getElementById('readyHint');
+
   const btnLeft = document.getElementById('btnLeft');
   const btnRight = document.getElementById('btnRight');
   const btnJump = document.getElementById('btnJump');
@@ -410,10 +426,13 @@
   const keys = {};
 
   function createPlayer(side) {
+    const startX = side === 0 ? 225 : W - 225;
     return {
       side,
-      x: side === 0 ? 225 : W - 225,
+      x: startX,
       y: GROUND_Y,
+      netX: startX,
+      netY: GROUND_Y,
       vx: 0, vy: 0,
       onGround: true,
       facing: side === 0 ? 1 : -1,
@@ -471,6 +490,98 @@
     sideFighters = [chosenFighter, chosenFighter === 'pu' ? 'z' : 'pu'];
   }
 
+  // ==================== ЛОББИ ГОТОВНОСТИ ====================
+  let readyStates = [false, false];
+  let readyCountdownEnd = 0;
+  let readyLastSec = 0;
+  let readySyncTimer = 0;
+  let roundWinnerSide = -1;
+
+  function openReadyLobby(preReadyMe = false) {
+    screen = 'ready';
+    paused = false;
+    readyStates = [false, false];
+    if (preReadyMe) readyStates[localSide] = true;
+    readyCountdownEnd = 0;
+    readyLastSec = 0;
+    readySyncTimer = 0;
+
+    menuOverlay.classList.add('hidden');
+    netOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    hud.classList.add('hidden');
+    touchControls.classList.add('hidden');
+    readyOverlay.classList.remove('hidden');
+    netPill.classList.remove('hidden');
+
+    renderReadyLobby();
+    sendReadyState();
+  }
+
+  function renderReadyLobby() {
+    readyRoomCode.textContent = net.roomCode || '----';
+    readyModeLine.textContent = `${MODE_CFG[gameMode].short} • до ${winScore} очков`;
+
+    const f0 = sideFighters[0] || 'pu';
+    const f1 = sideFighters[1] || 'z';
+    readyImg0.src = f0 === 'pu' ? 'sprites/pu_idle.png' : 'sprites/z_win.png';
+    readyImg1.src = f1 === 'pu' ? 'sprites/pu_idle.png' : 'sprites/z_win.png';
+    readyName0.textContent = localSide === 0 ? `${FIGHTERS[f0].name} (Ты)` : FIGHTERS[f0].name;
+    readyName1.textContent = localSide === 1 ? `${FIGHTERS[f1].name} (Ты)` : FIGHTERS[f1].name;
+
+    readySlot0.classList.toggle('is-ready', readyStates[0]);
+    readySlot1.classList.toggle('is-ready', readyStates[1]);
+    readyStatus0.textContent = readyStates[0] ? '✅ ГОТОВ!' : '⏳ Ждёт…';
+    readyStatus1.textContent = readyStates[1] ? '✅ ГОТОВ!' : '⏳ Ждёт…';
+    readyStatus0.className = 'rs-status ' + (readyStates[0] ? 'ready' : 'waiting');
+    readyStatus1.className = 'rs-status ' + (readyStates[1] ? 'ready' : 'waiting');
+
+    const meReady = readyStates[localSide];
+    readyConfirmBtn.classList.toggle('ready-on', meReady);
+    readyConfirmBtn.textContent = meReady ? '✅ ГОТОВ (нажми для отмены)' : '✅ Я ГОТОВ!';
+
+    const remSec = readyCountdownEnd > 0 ? Math.ceil((readyCountdownEnd - performance.now()) / 1000) : 0;
+    if (remSec > 0) {
+      readyCountdown.classList.remove('hidden');
+      readyCountdown.textContent = String(remSec);
+      readyHint.textContent = 'Оба готовы! Матч начинается…';
+    } else {
+      readyCountdown.classList.add('hidden');
+      readyHint.textContent = meReady
+        ? 'Ждём, пока соперник нажмёт «Готов»…'
+        : 'Нажми «Я ГОТОВ!», чтобы начать матч';
+    }
+  }
+
+  function sendReadyState() {
+    if (!net.connected) return;
+    const payload = { t: 'ready', s: localSide, r: readyStates[localSide] };
+    if (netRole === 'host') {
+      payload.m = gameMode;
+      payload.ws = winScore;
+      payload.lf = sideFighters[0];
+      payload.rf = sideFighters[1];
+    }
+    net.send(payload);
+  }
+
+  function checkBothReady() {
+    if (readyStates[0] && readyStates[1] && readyCountdownEnd <= 0 && screen === 'ready') {
+      readyCountdownEnd = performance.now() + 2600;
+      readyLastSec = 3;
+      SFX.point();
+      renderReadyLobby();
+      if (netRole === 'host') {
+        net.send({ t: 'ev', k: 'countdown', m: gameMode, ws: winScore, lf: sideFighters[0], rf: sideFighters[1] });
+      }
+    } else if ((!readyStates[0] || !readyStates[1]) && readyCountdownEnd > 0) {
+      readyCountdownEnd = 0;
+      readyLastSec = 0;
+      renderReadyLobby();
+    }
+  }
+
   // ==================== СЕТЬ ====================
   const net = new window.NetClient({
     onConnect(role) {
@@ -480,18 +591,35 @@
       if (role === 'host') {
         sideFighters = [chosenFighter, chosenFighter === 'pu' ? 'z' : 'pu'];
       }
-      netOverlay.classList.add('hidden');
-      menuOverlay.classList.add('hidden');
-      netPill.classList.remove('hidden');
       netPill.textContent = '● СЕТЬ';
-      startNewMatch();
+      openReadyLobby(false);
     },
     onPing(ms) { netPill.textContent = `● ${ms}мс`; },
     onData(msg) {
+      if (msg.t === 'ready') {
+        if (typeof msg.s === 'number') {
+          readyStates[msg.s] = !!msg.r;
+        }
+        if (netRole === 'guest') {
+          if (msg.m) gameMode = msg.m;
+          if (msg.ws) winScore = msg.ws;
+          if (msg.lf && msg.rf) sideFighters = [msg.lf, msg.rf];
+        }
+        if (screen === 'matchEnd' && msg.r) {
+          openReadyLobby(false);
+          readyStates[msg.s] = true;
+        }
+        if (screen === 'ready') {
+          renderReadyLobby();
+          checkBothReady();
+        }
+        return;
+      }
+
       if (msg.t === 'p') {
         const opp = localSide === 0 ? players[1] : players[0];
-        opp.x = msg.x;
-        opp.y = msg.y;
+        opp.netX = msg.x;
+        opp.netY = msg.y;
         opp.vx = msg.vx;
         opp.vy = msg.vy;
         opp.onGround = msg.g;
@@ -499,9 +627,27 @@
           opp.spikeTimer = 0.26;
           opp.armAnim = 1;
         }
-      } else if (msg.t === 'state' && netRole === 'guest') {
-        ball.x += (msg.bx - ball.x) * 0.58;
-        ball.y += (msg.by - ball.y) * 0.58;
+      } else if (msg.t === 's' && netRole === 'guest') {
+        // Объединённый пакет от хоста: позиция хоста + мяч + счёт + состояние
+        const hostP = players[0];
+        hostP.netX = msg.px;
+        hostP.netY = msg.py;
+        hostP.vx = msg.pvx;
+        hostP.vy = msg.pvy;
+        hostP.onGround = msg.pg;
+        if (msg.psp) {
+          hostP.spikeTimer = 0.26;
+          hostP.armAnim = 1;
+        }
+
+        // Если мяч резко перенесли на подачу — телепортируем, иначе мягко корректируем
+        if (Math.hypot(msg.bx - ball.x, msg.by - ball.y) > 150) {
+          ball.x = msg.bx;
+          ball.y = msg.by;
+        } else {
+          ball.x += (msg.bx - ball.x) * 0.52;
+          ball.y += (msg.by - ball.y) * 0.52;
+        }
         ball.vx = msg.bvx;
         ball.vy = msg.bvy;
         ball.fuse = msg.f;
@@ -518,16 +664,37 @@
           sideFighters = [msg.lf, msg.rf];
           syncFighterNamesInHud();
         }
-        roundBanner = msg.bn || '';
+        if (typeof msg.bw === 'number' && msg.bw >= 0) {
+          roundBanner = msg.bw === localSide ? 'ОЧКО ТЕБЕ!' : 'ОЧКО СОПЕРНИКУ!';
+        } else if (msg.bn) {
+          roundBanner = msg.bn;
+        }
         roundBannerTimer = msg.bt || 0;
-        if (msg.scr && msg.scr !== screen) {
+
+        if (msg.scr && msg.scr !== screen && screen !== 'ready') {
           screen = msg.scr;
           if (screen === 'matchEnd') showEndOverlay();
           if (screen === 'playing') endOverlay.classList.add('hidden');
         }
         updateHud();
       } else if (msg.t === 'ev') {
-        if (msg.k === 'hit') {
+        if (msg.k === 'countdown') {
+          if (msg.m) gameMode = msg.m;
+          if (msg.ws) winScore = msg.ws;
+          if (msg.lf && msg.rf) sideFighters = [msg.lf, msg.rf];
+          readyStates = [true, true];
+          if (readyCountdownEnd <= 0) {
+            readyCountdownEnd = performance.now() + 2600;
+            readyLastSec = 3;
+            SFX.point();
+          }
+          renderReadyLobby();
+        } else if (msg.k === 'start') {
+          if (msg.m) gameMode = msg.m;
+          if (msg.ws) winScore = msg.ws;
+          if (msg.lf && msg.rf) sideFighters = [msg.lf, msg.rf];
+          startNewMatch();
+        } else if (msg.k === 'hit') {
           if (msg.sp) {
             SFX.spike();
             shake = 6;
@@ -557,16 +724,25 @@
             players[1 - msg.ls].cheerTimer = 1.2;
           }
           addFloatText(msg.x, msg.y - 42, msg.txt || '+1!', '#ffffff');
-        } else if (msg.k === 'rematch') {
-          startNewMatch();
+        } else if (msg.k === 'matchEnd') {
+          if (msg.sc) scores = msg.sc;
+          if (typeof msg.br === 'number') bestRally = Math.max(bestRally, msg.br);
+          screen = 'matchEnd';
+          updateHud();
+          const won = scores[localSide] > scores[1 - localSide];
+          if (won) SFX.win(); else SFX.lose();
+          showEndOverlay();
         }
       }
     },
-    onDisconnect() {
+    onDisconnect(reason) {
       netPill.classList.add('hidden');
       if (screen !== 'menu') {
-        netStatus.textContent = 'Второй игрок отключился.';
+        const msg = reason || '[ERR-08] Соперник отключился.';
         returnToMenu();
+        netOverlay.classList.remove('hidden');
+        menuOverlay.classList.add('hidden');
+        netStatus.textContent = msg;
       }
     },
     onError(text) { netStatus.textContent = text; }
@@ -622,11 +798,13 @@
     syncFighterNamesInHud();
 
     menuOverlay.classList.add('hidden');
+    readyOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     endOverlay.classList.add('hidden');
     hud.classList.remove('hidden');
     touchControls.classList.remove('hidden');
 
+    roundWinnerSide = -1;
     updateHud();
     resize();
   }
@@ -634,10 +812,14 @@
   function returnToMenu() {
     paused = false;
     screen = 'menu';
+    readyStates = [false, false];
+    readyCountdownEnd = 0;
+    readyLastSec = 0;
     net.disconnect();
     netPill.classList.add('hidden');
     hud.classList.add('hidden');
     touchControls.classList.add('hidden');
+    readyOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     endOverlay.classList.add('hidden');
     netOverlay.classList.add('hidden');
@@ -867,12 +1049,16 @@
       }
     }
 
+    roundWinnerSide = winnerSide;
     roundBanner = winnerSide === localSide ? 'ОЧКО ТЕБЕ!' : 'ОЧКО СОПЕРНИКУ!';
     roundBannerTimer = 1.45;
     updateHud();
 
     if (scores[winnerSide] >= winScore) {
       screen = 'matchEnd';
+      if (gameType === 'net' && netRole === 'host') {
+        net.send({ t: 'ev', k: 'matchEnd', sc: scores, br: bestRally });
+      }
       const won = scores[localSide] > scores[1 - localSide];
       if (won) SFX.win(); else SFX.lose();
       setTimeout(() => {
@@ -1018,6 +1204,36 @@
     }
   }
 
+  function updateRemotePlayer(p, dt) {
+    // Плавная интерполяция + экстраполяция удалённого игрока (60 FPS поверх 20 Гц сети)
+    p.netX += p.vx * dt * 0.45;
+    const minX = p.side === 0 ? PLAYER_RADIUS + 20 : NET_X + NET_W / 2 + PLAYER_RADIUS + 8;
+    const maxX = p.side === 0 ? NET_X - NET_W / 2 - PLAYER_RADIUS - 8 : W - PLAYER_RADIUS - 20;
+    p.netX = Math.max(minX, Math.min(maxX, p.netX));
+
+    p.x += (p.netX - p.x) * Math.min(1, dt * 18);
+    p.y += (p.netY - p.y) * Math.min(1, dt * 20);
+
+    p.scaleX += (1 - p.scaleX) * Math.min(1, dt * 14);
+    p.scaleY += (1 - p.scaleY) * Math.min(1, dt * 14);
+
+    if (Math.abs(p.vx) > 35 && p.onGround) {
+      p.runPhase += dt * 15;
+      p.stepDustTimer -= dt;
+      if (p.stepDustTimer <= 0) {
+        p.stepDustTimer = 0.16;
+        spawnSandPuff(p.x - Math.sign(p.vx) * 10, GROUND_Y, 2);
+      }
+    } else {
+      p.runPhase *= 0.85;
+    }
+
+    if (p.spikeTimer > 0) p.spikeTimer -= dt;
+    if (p.armAnim > 0) p.armAnim = Math.max(0, p.armAnim - dt * 4.5);
+    if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - dt);
+    if (p.cheerTimer > 0) p.cheerTimer = Math.max(0, p.cheerTimer - dt);
+  }
+
   // ==================== ГЛАВНЫЙ ЦИКЛ ====================
   let lastTs = 0;
   function loop(ts) {
@@ -1036,30 +1252,65 @@
       spike: input.spike || keys.ShiftLeft || keys.ShiftRight || keys.KeyE || keys.KeyS
     };
 
-    if (!paused && (screen === 'playing' || screen === 'roundEnd')) {
+    if (screen === 'ready') {
+      readySyncTimer += dt;
+      if (readySyncTimer >= 1.0) {
+        readySyncTimer = 0;
+        sendReadyState();
+      }
+      if (readyCountdownEnd > 0) {
+        const remMs = readyCountdownEnd - performance.now();
+        const curSec = Math.ceil(remMs / 1000);
+        if (curSec !== readyLastSec && curSec > 0) {
+          readyLastSec = curSec;
+          SFX.tick();
+          renderReadyLobby();
+        }
+        if (remMs <= 0) {
+          readyCountdownEnd = 0;
+          if (netRole === 'host') {
+            net.send({ t: 'ev', k: 'start', m: gameMode, ws: winScore, lf: sideFighters[0], rf: sideFighters[1] });
+          }
+          startNewMatch();
+        }
+      }
+    } else if (!paused && (screen === 'playing' || screen === 'roundEnd')) {
       if (gameType === 'bot') {
         updatePlayer(players[0], localCtrl, dt);
         updatePlayer(players[1], getBotControl(players[1], dt), dt);
         if (screen === 'playing') updateBall(dt);
       } else {
-        updatePlayer(players[localSide], localCtrl, dt);
-        if (netRole === 'host' && screen === 'playing') updateBall(dt);
+        const me = players[localSide];
+        const opp = players[1 - localSide];
+        updatePlayer(me, localCtrl, dt);
+        updateRemotePlayer(opp, dt);
+
+        if (netRole === 'host' && screen === 'playing') {
+          updateBall(dt);
+        } else if (netRole === 'guest' && screen === 'playing' && ball.alive) {
+          // Плавное движение мяча между 50мс-пакетами от хоста
+          const cfg = MODE_CFG[gameMode];
+          ball.vy += cfg.gravity * dt;
+          ball.x += ball.vx * dt;
+          ball.y += ball.vy * dt;
+          ball.rot += ball.vrot * dt;
+          ball.trail.push({ x: ball.x, y: ball.y, r: BALL_RADIUS * 0.72 });
+          if (ball.trail.length > 10) ball.trail.shift();
+        }
+
+        // Отправка ровно 1 пакета каждые 50мс (20 Гц — без флуда брокера и без лагов!)
         netSendTimer += dt;
-        if (netSendTimer >= 0.032) {
+        if (netSendTimer >= 0.05) {
           netSendTimer = 0;
-          const me = players[localSide];
-          net.send({
-            t: 'p',
-            x: Math.round(me.x * 10) / 10,
-            y: Math.round(me.y * 10) / 10,
-            vx: Math.round(me.vx),
-            vy: Math.round(me.vy),
-            g: me.onGround,
-            sp: localCtrl.spike
-          });
           if (netRole === 'host') {
             net.send({
-              t: 'state',
+              t: 's',
+              px: Math.round(me.x * 10) / 10,
+              py: Math.round(me.y * 10) / 10,
+              pvx: Math.round(me.vx),
+              pvy: Math.round(me.vy),
+              pg: me.onGround,
+              psp: localCtrl.spike,
               bx: Math.round(ball.x * 10) / 10,
               by: Math.round(ball.y * 10) / 10,
               bvx: Math.round(ball.vx),
@@ -1076,8 +1327,19 @@
               lf: sideFighters[0],
               rf: sideFighters[1],
               scr: screen,
-              bn: roundBanner,
-              bt: roundBannerTimer
+              bw: roundWinnerSide,
+              bn: roundWinnerSide < 0 ? roundBanner : '',
+              bt: Math.round(roundBannerTimer * 100) / 100
+            });
+          } else {
+            net.send({
+              t: 'p',
+              x: Math.round(me.x * 10) / 10,
+              y: Math.round(me.y * 10) / 10,
+              vx: Math.round(me.vx),
+              vy: Math.round(me.vy),
+              g: me.onGround,
+              sp: localCtrl.spike
             });
           }
         }
@@ -1088,6 +1350,7 @@
         if (serveTimer <= 0) {
           screen = 'playing';
           resetPositions(serveSide);
+          roundWinnerSide = -1;
           roundBanner = 'ПОДАЧА!';
           roundBannerTimer = 0.8;
           updateHud();
@@ -2011,11 +2274,28 @@
   pauseRestartBtn.addEventListener('click', () => { SFX.click(); startNewMatch(); });
   pauseMenuBtn.addEventListener('click', () => { SFX.click(); returnToMenu(); });
 
+  readyConfirmBtn.addEventListener('click', () => {
+    SFX.unlock(); SFX.click();
+    if (readyCountdownEnd > 0) return;
+    readyStates[localSide] = !readyStates[localSide];
+    renderReadyLobby();
+    sendReadyState();
+    checkBothReady();
+  });
+
+  readyLeaveBtn.addEventListener('click', () => {
+    SFX.click();
+    returnToMenu();
+  });
+
   endMenuBtn.addEventListener('click', () => { SFX.click(); returnToMenu(); });
   rematchBtn.addEventListener('click', () => {
     SFX.unlock(); SFX.click();
-    if (gameType === 'net') net.send({ t: 'ev', k: 'rematch' });
-    startNewMatch();
+    if (gameType === 'net') {
+      openReadyLobby(true);
+    } else {
+      startNewMatch();
+    }
   });
 
   const urlRoom = new URLSearchParams(location.search).get('room');

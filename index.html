@@ -81,7 +81,7 @@
     <div id="menuOverlay" class="overlay menu-overlay">
       <div class="menu-shell">
         <header class="menu-top">
-          <span class="beta-pill">BETA v0.9.7</span>
+          <span class="beta-pill">BETA v0.9.8</span>
           <div class="menu-top-actions">
             <button id="menuHelpBtn" class="mini-circle-btn" aria-label="Как установить на iPhone">📲</button>
             <button id="menuSoundBtn" class="mini-circle-btn" aria-label="Звук">🔊</button>
@@ -249,6 +249,36 @@
           <button id="pauseRestartBtn" class="friend-btn compact">🔁 Заново</button>
           <button id="pauseMenuBtn" class="ghost-btn">🏠 В главное меню</button>
         </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА: ЛОББИ ГОТОВНОСТИ (1 на 1) -->
+    <div id="readyOverlay" class="overlay hidden">
+      <div class="panel ready-panel">
+        <div class="panel-head">
+          <h2>⚔️ Комната <span id="readyRoomCode">----</span></h2>
+          <button id="readyLeaveBtn" class="close-x" aria-label="Выйти">✕</button>
+        </div>
+        <div class="ready-mode-line" id="readyModeLine">💣 Бомба • до 5 очков</div>
+
+        <div class="ready-vs-grid">
+          <div class="ready-slot" id="readySlot0">
+            <div class="rs-avatar"><img id="readyImg0" src="sprites/pu_idle.png" alt="Игрок 1" /></div>
+            <div class="rs-name" id="readyName0">Мистер Pu</div>
+            <div class="rs-status waiting" id="readyStatus0">⏳ Ждёт…</div>
+          </div>
+          <div class="ready-vs-badge">VS</div>
+          <div class="ready-slot" id="readySlot1">
+            <div class="rs-avatar"><img id="readyImg1" src="sprites/z_win.png" alt="Игрок 2" /></div>
+            <div class="rs-name" id="readyName1">Мистер Z</div>
+            <div class="rs-status waiting" id="readyStatus1">⏳ Ждёт…</div>
+          </div>
+        </div>
+
+        <div id="readyCountdown" class="ready-countdown hidden">3</div>
+
+        <button id="readyConfirmBtn" class="hero-btn compact">✅ Я ГОТОВ!</button>
+        <div class="ready-hint" id="readyHint">Оба игрока должны нажать «Готов» для старта</div>
       </div>
     </div>
 

@@ -309,7 +309,7 @@
           if (!settled) {
             failAndNext();
           } else if (wasReady && this.connected) {
-            this._handleDrop();
+            this._handleDrop('[ERR-08] Связь с сервером разорвана.');
           }
         }
       });
@@ -409,7 +409,7 @@
       }
 
       if (data.t === 'bye') {
-        this._handleDrop();
+        this._handleDrop('Соперник вышел из комнаты.');
         return;
       }
 
@@ -440,12 +440,12 @@
       this._lastRx = performance.now();
       this._pingTimer = setInterval(() => {
         if (this.connected) this.send({ t: 'ping', ts: performance.now() });
-      }, 1500);
+      }, 2000);
       this._watchdogTimer = setInterval(() => {
-        if (this.connected && performance.now() - this._lastRx > 9000) {
-          this._handleDrop();
+        if (this.connected && performance.now() - this._lastRx > 18000) {
+          this._handleDrop('[ERR-08] Таймаут связи с соперником (18с).');
         }
-      }, 2500);
+      }, 3000);
     }
 
     _stopTimers() {
@@ -458,11 +458,11 @@
       if (this._connectTimeout) { clearTimeout(this._connectTimeout); this._connectTimeout = null; }
     }
 
-    _handleDrop() {
+    _handleDrop(reason) {
       const was = this.connected;
       this.disconnect();
       if (was) {
-        this.handlers.onDisconnect && this.handlers.onDisconnect();
+        this.handlers.onDisconnect && this.handlers.onDisconnect(reason || '[ERR-08] Связь с соперником потеряна.');
       }
     }
 
