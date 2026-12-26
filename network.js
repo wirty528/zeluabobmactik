@@ -263,7 +263,7 @@
     createRoom(onCode, onError) {
       this.disconnect();
       if (!this.isAvailable()) {
-        onError && onError('Браузер не поддерживает WebSocket.');
+        onError && onError('[ERR-01] Браузер не поддерживает WebSocket. Обнови Safari/Chrome.');
         return;
       }
       this.role = 'host';
@@ -273,7 +273,7 @@
 
     _tryCreateOnBroker(idx, onCode, onError) {
       if (idx >= BROKERS.length) {
-        onError && onError('Не удалось связаться ни с одним сервером. Проверь интернет.');
+        onError && onError('[ERR-03] Ни один сервер (EMQX/HiveMQ/Mosquitto) не ответил. Проверь интернет или VPN.');
         return;
       }
       const broker = BROKERS[idx];
@@ -318,13 +318,13 @@
     joinRoom(rawCode, onError) {
       this.disconnect();
       if (!this.isAvailable()) {
-        onError && onError('Браузер не поддерживает WebSocket.');
+        onError && onError('[ERR-01] Браузер не поддерживает WebSocket. Обнови Safari/Chrome.');
         return;
       }
 
       const code = (rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
       if (code.length !== 4) {
-        onError && onError('Введи 4 символа кода комнаты.');
+        onError && onError('[ERR-02] Введи ровно 4 символа кода комнаты.');
         return;
       }
 
@@ -337,8 +337,8 @@
       this._connectTimeout = setTimeout(() => {
         if (!this.connected) {
           onError && onError(opened
-            ? 'Комната не отвечает. Проверь код или попроси друга пересоздать её.'
-            : 'Не удалось подключиться к серверу. Проверь интернет.');
+            ? '[ERR-05] Комната ' + code + ' не отвечает (' + broker.name + '). Проверь код или пересоздай комнату.'
+            : '[ERR-04] Таймаут связи с сервером (' + broker.name + '). Проверь интернет или VPN.');
           this.disconnect();
         }
       }, 9000);
@@ -360,15 +360,18 @@
           this._helloTimer = setInterval(sendHello, 500);
         },
         onMessage: (raw) => this._handleRaw(raw),
-        onError: () => {
+        onError: (err) => {
           if (!this.connected) {
-            onError && onError('Ошибка связи с сервером (' + broker.name + '). Проверь интернет.');
+            const isRefused = err && err.message === 'connack-refused';
+            onError && onError(isRefused
+              ? '[ERR-07] Сервер ' + broker.name + ' отклонил вход. Попробуй пересоздать комнату.'
+              : '[ERR-06] Ошибка WebSocket (' + broker.name + '). Проверь интернет, VPN или AdBlock.');
             this.disconnect();
           }
         },
         onClose: (wasReady) => {
           if (wasReady && this.connected) {
-            this._handleDrop();
+            this._handleDrop('[ERR-08] Связь с сервером разорвана.');
           }
         }
       });
