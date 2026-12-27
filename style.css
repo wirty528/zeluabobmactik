@@ -351,6 +351,12 @@ html, body {
   gap: 10px;
 }
 
+.menu-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
 .section-label {
   font-size: 10px;
   font-weight: 800;
@@ -901,17 +907,163 @@ html, body {
   font-weight: 600;
 }
 
-/* Компактный ландшафт на телефоне */
-@media (max-height: 500px) {
-  .menu-shell { max-width: 560px; gap: 5px; }
-  .brand-title { font-size: 24px; }
-  .brand-sub, .controls-legend { display: none; }
-  .menu-card { padding: 10px 12px; gap: 7px; }
-  .fc-avatar { width: 38px; height: 38px; }
-  .hero-btn { padding: 9px 12px; }
-  .mode-card { padding: 5px 4px; }
-  .mc-ico { font-size: 16px; }
-  .ctrl-btn { width: 62px; height: 56px; }
-  .ctrl-btn.jump { width: 66px; height: 60px; }
-  .ctrl-btn.spike { width: 60px; height: 54px; }
+/* Подсказка перевернуть экран */
+.rotate-pill {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 74px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.78);
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  color: #fef08a;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  z-index: 11;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* ==================== МОБИЛЬНАЯ АДАПТАЦИЯ: ПОРТРЕТ (iPhone / Android вертикально) ==================== */
+@media (max-width: 560px) and (orientation: portrait) {
+  #hud {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 4px;
+  }
+
+  .player-tag {
+    font-size: 10px;
+    padding: 3px 8px;
+  }
+
+  .hud-meta {
+    padding: 2px 8px;
+  }
+
+  .mode-badge { font-size: 9px; }
+  .icon-btn { width: 30px; height: 30px; font-size: 13px; }
+
+  /* Полноценная нижняя игровая панель управления под большие пальцы */
+  #touchControls {
+    background: linear-gradient(180deg, rgba(11, 24, 46, 0) 0%, rgba(11, 24, 46, 0.72) 22%, rgba(9, 18, 36, 0.94) 100%);
+    padding: 18px calc(env(safe-area-inset-right, 0px) + 14px) calc(env(safe-area-inset-bottom, 0px) + 18px) calc(env(safe-area-inset-left, 0px) + 14px);
+    border-top: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .ctrl-btn {
+    width: 74px;
+    height: 70px;
+    border-radius: 22px;
+  }
+
+  .ctrl-btn.jump {
+    width: 80px;
+    height: 78px;
+  }
+
+  .ctrl-btn.spike {
+    width: 72px;
+    height: 68px;
+    margin-bottom: 10px;
+  }
+
+  .menu-shell { max-width: 390px; }
+  .brand-title { font-size: clamp(26px, 8.2vw, 34px); }
+  .fc-name { font-size: 12px; }
+}
+
+/* Очень узкие экраны (iPhone SE / Mini 375px) */
+@media (max-width: 380px) {
+  .ctrl-btn { width: 64px; height: 62px; }
+  .ctrl-btn.jump { width: 70px; height: 68px; }
+  .ctrl-btn.spike { width: 64px; height: 60px; }
+  .menu-card { padding: 11px; gap: 8px; }
+  .fc-avatar { width: 40px; height: 40px; }
+}
+
+/* ==================== МОБИЛЬНАЯ АДАПТАЦИЯ: ЛАНДШАФТ (iPhone горизонтально, без скролла!) ==================== */
+@media (max-height: 500px) and (orientation: landscape) {
+  .overlay {
+    padding: 6px calc(env(safe-area-inset-right, 0px) + 16px) 6px calc(env(safe-area-inset-left, 0px) + 16px);
+  }
+
+  .menu-shell {
+    max-width: 700px;
+    gap: 5px;
+  }
+
+  .menu-top {
+    margin-bottom: -4px;
+  }
+
+  .brand {
+    padding: 0;
+  }
+
+  .brand-title {
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  .brand-sub, .controls-legend {
+    display: none;
+  }
+
+  /* 2-колоночное меню в ландшафте: всё помещается на 390px без прокрутки */
+  .menu-card {
+    max-width: 700px;
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    align-items: start;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 20px;
+  }
+
+  .menu-col {
+    gap: 7px;
+  }
+
+  .fc-avatar { width: 38px; height: 38px; border-radius: 10px; }
+  .fighter-card { padding: 5px 7px; border-radius: 12px; }
+  .fc-name { font-size: 12px; }
+  .hero-btn { padding: 9px 12px; border-radius: 14px; }
+  .hero-main { font-size: 14px; }
+  .hero-meta { font-size: 10px; }
+  .friend-btn { padding: 9px 12px; font-size: 13px; border-radius: 13px; }
+  .mode-card { padding: 6px 4px; border-radius: 12px; }
+  .mc-ico { font-size: 17px; }
+  .mc-title { font-size: 11px; }
+  .mc-desc { font-size: 9px; }
+  .seg-btn { padding: 6px 3px; font-size: 11px; }
+
+  /* Компактные модалки в ландшафте */
+  .panel {
+    max-width: 480px;
+    padding: 12px 16px;
+    border-radius: 20px;
+  }
+
+  .room-code { font-size: 30px; margin: 2px 0 6px; }
+  .room-box { margin-top: 8px; padding: 10px; }
+  .rs-avatar { width: 46px; height: 46px; }
+  .ready-vs-grid { margin-bottom: 8px; }
+  .ready-countdown { font-size: 36px; margin: 2px 0 6px; }
+  .end-portrait-wrap { width: 78px; height: 78px; margin-bottom: 6px; }
+  .end-panel h2, .pause-panel h2 { font-size: 22px; }
+  .end-actions { flex-direction: row; }
+
+  /* Сенсорные кнопки по краям с учётом выреза iPhone */
+  #touchControls {
+    padding: 6px calc(env(safe-area-inset-right, 0px) + 18px) calc(env(safe-area-inset-bottom, 0px) + 10px) calc(env(safe-area-inset-left, 0px) + 18px);
+  }
+
+  .ctrl-btn { width: 64px; height: 58px; border-radius: 18px; }
+  .ctrl-btn.jump { width: 68px; height: 62px; }
+  .ctrl-btn.spike { width: 62px; height: 56px; }
 }

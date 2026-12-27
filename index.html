@@ -77,11 +77,16 @@
       </div>
     </div>
 
+    <!-- Мягкая подсказка повернуть телефон в портретном режиме (не мешает игре) -->
+    <button id="rotatePill" class="rotate-pill hidden" aria-label="Скрыть подсказку">
+      🔄 Поверни телефон для широкого экрана ✕
+    </button>
+
     <!-- ГЛАВНОЕ МЕНЮ -->
     <div id="menuOverlay" class="overlay menu-overlay">
       <div class="menu-shell">
         <header class="menu-top">
-          <span class="beta-pill">BETA v0.9.8</span>
+          <span class="beta-pill">BETA v0.9.9</span>
           <div class="menu-top-actions">
             <button id="menuHelpBtn" class="mini-circle-btn" aria-label="Как установить на iPhone">📲</button>
             <button id="menuSoundBtn" class="mini-circle-btn" aria-label="Звук">🔊</button>
@@ -94,80 +99,84 @@
         </div>
 
         <div class="menu-card">
-          <!-- Выбор бойца -->
-          <div class="section-label">Твой боец</div>
-          <div class="fighter-cards" id="fighterRow">
-            <button class="fighter-card active" data-fighter="pu">
-              <div class="fc-avatar">
-                <img src="sprites/pu_idle.png" alt="Мистер Pu" />
-              </div>
-              <div class="fc-info">
-                <span class="fc-name">Мистер Pu</span>
-                <span class="fc-tag">Выбран</span>
-              </div>
+          <div class="menu-col menu-col-main">
+            <!-- Выбор бойца -->
+            <div class="section-label">Твой боец</div>
+            <div class="fighter-cards" id="fighterRow">
+              <button class="fighter-card active" data-fighter="pu">
+                <div class="fc-avatar">
+                  <img src="sprites/pu_idle.png" alt="Мистер Pu" />
+                </div>
+                <div class="fc-info">
+                  <span class="fc-name">Мистер Pu</span>
+                  <span class="fc-tag">Выбран</span>
+                </div>
+              </button>
+              <button class="fighter-card" data-fighter="z">
+                <div class="fc-avatar">
+                  <img src="sprites/z_win.png" alt="Мистер Z" />
+                </div>
+                <div class="fc-info">
+                  <span class="fc-name">Мистер Z</span>
+                  <span class="fc-tag">Выбрать</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Быстрая игра с ботом -->
+            <button id="quickPlayBtn" class="hero-btn">
+              <span class="hero-main">⚡ БЫСТРАЯ ИГРА С БОТОМ</span>
+              <span class="hero-meta" id="quickPlayMeta">Мистер Pu • 💣 Бомба • Норм • до 5</span>
             </button>
-            <button class="fighter-card" data-fighter="z">
-              <div class="fc-avatar">
-                <img src="sprites/z_win.png" alt="Мистер Z" />
-              </div>
-              <div class="fc-info">
-                <span class="fc-name">Мистер Z</span>
-                <span class="fc-tag">Выбрать</span>
-              </div>
+
+            <!-- Кнопка сетевой игры -->
+            <button id="openNetBtn" class="friend-btn">
+              <span class="fb-left">📡 Играть с другом</span>
+              <span class="fb-tag">Wi-Fi / Раздача</span>
             </button>
           </div>
 
-          <!-- Быстрая игра с ботом -->
-          <button id="quickPlayBtn" class="hero-btn">
-            <span class="hero-main">⚡ БЫСТРАЯ ИГРА С БОТОМ</span>
-            <span class="hero-meta" id="quickPlayMeta">Мистер Pu • 💣 Бомба • Норм • до 5</span>
-          </button>
+          <div class="menu-col menu-col-opts">
+            <!-- Удобный выбор режима -->
+            <div class="section-label">Режим игры</div>
+            <div class="mode-cards" id="modeRow">
+              <button class="mode-card active" data-mode="bomb">
+                <span class="mc-ico">💣</span>
+                <span class="mc-title">Бомба</span>
+                <span class="mc-desc">Горит фитиль</span>
+              </button>
+              <button class="mode-card" data-mode="turbo">
+                <span class="mc-ico">🔥</span>
+                <span class="mc-title">Турбо</span>
+                <span class="mc-desc">Быстрый бой</span>
+              </button>
+              <button class="mode-card" data-mode="classic">
+                <span class="mc-ico">🏐</span>
+                <span class="mc-title">Классика</span>
+                <span class="mc-desc">Пляжный мяч</span>
+              </button>
+            </div>
 
-          <!-- Удобный выбор режима -->
-          <div class="section-label">Режим игры</div>
-          <div class="mode-cards" id="modeRow">
-            <button class="mode-card active" data-mode="bomb">
-              <span class="mc-ico">💣</span>
-              <span class="mc-title">Бомба</span>
-              <span class="mc-desc">Горит фитиль</span>
-            </button>
-            <button class="mode-card" data-mode="turbo">
-              <span class="mc-ico">🔥</span>
-              <span class="mc-title">Турбо</span>
-              <span class="mc-desc">Быстрый бой</span>
-            </button>
-            <button class="mode-card" data-mode="classic">
-              <span class="mc-ico">🏐</span>
-              <span class="mc-title">Классика</span>
-              <span class="mc-desc">Пляжный мяч</span>
-            </button>
-          </div>
-
-          <!-- Настройки бота и длины матча -->
-          <div class="settings-grid">
-            <div class="setting-col">
-              <div class="section-label">Бот</div>
-              <div class="seg-row" id="diffRow">
-                <button class="seg-btn" data-diff="easy">Лёгк</button>
-                <button class="seg-btn active" data-diff="normal">Норм</button>
-                <button class="seg-btn" data-diff="hard">Про</button>
+            <!-- Настройки бота и длины матча -->
+            <div class="settings-grid">
+              <div class="setting-col">
+                <div class="section-label">Бот</div>
+                <div class="seg-row" id="diffRow">
+                  <button class="seg-btn" data-diff="easy">Лёгк</button>
+                  <button class="seg-btn active" data-diff="normal">Норм</button>
+                  <button class="seg-btn" data-diff="hard">Про</button>
+                </div>
+              </div>
+              <div class="setting-col">
+                <div class="section-label">До очков</div>
+                <div class="seg-row" id="winRow">
+                  <button class="seg-btn active" data-win="5">5</button>
+                  <button class="seg-btn" data-win="7">7</button>
+                  <button class="seg-btn" data-win="10">10</button>
+                </div>
               </div>
             </div>
-            <div class="setting-col">
-              <div class="section-label">До очков</div>
-              <div class="seg-row" id="winRow">
-                <button class="seg-btn active" data-win="5">5</button>
-                <button class="seg-btn" data-win="7">7</button>
-                <button class="seg-btn" data-win="10">10</button>
-              </div>
-            </div>
           </div>
-
-          <!-- Кнопка сетевой игры -->
-          <button id="openNetBtn" class="friend-btn">
-            <span class="fb-left">📡 Играть с другом</span>
-            <span class="fb-tag">Wi-Fi / Раздача</span>
-          </button>
         </div>
 
         <div class="controls-legend">
@@ -213,7 +222,7 @@
         <div id="paneJoin" class="net-pane hidden">
           <label class="input-label" for="joinCodeInput">Введи 4-значный код друга:</label>
           <div class="join-row">
-            <input id="joinCodeInput" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <input id="joinCodeInput" type="text" maxlength="4" placeholder="ABCD" inputmode="text" enterkeyhint="go" autocomplete="off" autocapitalize="characters" spellcheck="false" />
             <button id="joinRoomBtn" class="friend-btn compact">Войти</button>
           </div>
         </div>

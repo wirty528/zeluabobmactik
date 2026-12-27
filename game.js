@@ -112,6 +112,7 @@
   const btnRight = document.getElementById('btnRight');
   const btnJump = document.getElementById('btnJump');
   const btnSpike = document.getElementById('btnSpike');
+  const rotatePill = document.getElementById('rotatePill');
 
   // ==================== ЗАГРУЗКА И ПОДГОТОВКА СПРАЙТОВ (3 СОСТОЯНИЯ) ====================
   const SPRITES = {
@@ -750,6 +751,24 @@
 
   // ==================== УМНОЕ КАДРИРОВАНИЕ ПОД ТЕЛЕФОН ====================
   let scale = 1, offsetX = 0, offsetY = 0;
+  let rotateHintDismissed = false;
+  let wakeLock = null;
+
+  async function requestWakeLock() {
+    if ('wakeLock' in navigator && !wakeLock) {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch (_) {}
+    }
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      try { wakeLock.release(); } catch (_) {}
+      wakeLock = null;
+    }
+  }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -761,18 +780,25 @@
 
     const isPortrait = vh > vw * 1.05;
     if (isPortrait && screen !== 'menu') {
-      const safeBottom = 112;
-      const availH = Math.max(260, vh - safeBottom);
+      const safeTop = 64;
+      const safeBottom = 132;
+      const availH = Math.max(240, vh - safeTop - safeBottom);
       scale = Math.min(vw / W, availH / H);
       offsetX = (vw - W * scale) / 2;
-      offsetY = Math.max(44, (availH - H * scale) / 2);
+      offsetY = safeTop + Math.max(0, (availH - H * scale) * 0.45);
     } else {
       scale = Math.min(vw / W, vh / H);
       offsetX = (vw - W * scale) / 2;
       offsetY = (vh - H * scale) / 2;
     }
+
+    if (rotatePill) {
+      const showRotate = isPortrait && !rotateHintDismissed && (screen === 'playing' || screen === 'roundEnd');
+      rotatePill.classList.toggle('hidden', !showRotate);
+    }
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
   resize();
 
   // ==================== УПРАВЛЕНИЕ ЭКРАНАМИ ====================
@@ -805,6 +831,7 @@
     touchControls.classList.remove('hidden');
 
     roundWinnerSide = -1;
+    requestWakeLock();
     updateHud();
     resize();
   }
@@ -1449,9 +1476,9 @@
       ctx.textAlign = 'center';
       ctx.lineWidth = 9;
       ctx.strokeStyle = '#0f172a';
-      ctx.strokeText(roundBanner, W / 2, 114);
+      ctx.strokeText(roundBanner, W / 2, 148);
       ctx.fillStyle = '#fef08a';
-      ctx.fillText(roundBanner, W / 2, 114);
+      ctx.fillText(roundBanner, W / 2, 148);
       ctx.restore();
     }
 
@@ -2109,6 +2136,48 @@
   }
   bindActionBtn(btnJump, 'jump');
   bindActionBtn(btnSpike, 'spike');
+
+  function clearAllInputs() {
+    movePointerId = null;
+    input.left = false;
+    input.right = false;
+    input.jump = false;
+    input.spike = false;
+    btnLeft.classList.remove('pressed');
+    btnRight.classList.remove('pressed');
+    btnJump.classList.remove('pressed');
+    btnSpike.classList.remove('pressed');
+    for (const k in keys) keys[k] = false;
+  }
+
+  window.addEventListener('blur', clearAllInputs);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearAllInputs();
+      releaseWakeLock();
+    } else if (screen === 'playing' || screen === 'roundEnd') {
+      requestWakeLock();
+    }
+  });
+
+  // Защита от случайного зума/жестов Safari на iPhone во время игры
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  canvas.addEventListener('touchstart', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+  if (rotatePill) {
+    rotatePill.addEventListener('click', () => {
+      rotateHintDismissed = true;
+      rotatePill.classList.add('hidden');
+    });
+  }
+
+  joinCodeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      joinCodeInput.blur();
+      joinRoomBtn.click();
+    }
+  });
 
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
