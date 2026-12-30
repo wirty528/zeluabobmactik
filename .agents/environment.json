@@ -1,0 +1,9 @@
+{
+  "install": "python3 --version && node --check game.js && node --check network.js && node --check sw.js && python3 -m json.tool manifest.json >/dev/null",
+  "terminals": [
+    {
+      "name": "dev-server",
+      "command": "python3 -m http.server 8000"
+    }
+  ]
+}
