@@ -623,7 +623,7 @@
         opp.netY = msg.y;
         opp.vx = msg.vx;
         opp.vy = msg.vy;
-        opp.onGround = msg.g;
+        opp.onGround = !!msg.g;
         if (msg.sp) {
           opp.spikeTimer = 0.26;
           opp.armAnim = 1;
@@ -635,7 +635,7 @@
         hostP.netY = msg.py;
         hostP.vx = msg.pvx;
         hostP.vy = msg.pvy;
-        hostP.onGround = msg.pg;
+        hostP.onGround = !!msg.pg;
         if (msg.psp) {
           hostP.spikeTimer = 0.26;
           hostP.armAnim = 1;
@@ -652,15 +652,15 @@
         ball.vx = msg.bvx;
         ball.vy = msg.bvy;
         ball.fuse = msg.f;
-        ball.maxFuse = msg.mf || MODE_CFG[msg.m || 'bomb'].fuse;
-        ball.alive = msg.al;
+        if (msg.m) gameMode = msg.m;
+        if (msg.ws) winScore = msg.ws;
+        ball.maxFuse = msg.mf || MODE_CFG[gameMode].fuse;
+        ball.alive = !!msg.al;
         ball.rot = msg.r;
         scores = msg.sc;
         touches = msg.tc;
         rally = msg.rl;
         bestRally = Math.max(bestRally, rally);
-        gameMode = msg.m || 'bomb';
-        winScore = msg.ws || 5;
         if (msg.lf && msg.rf) {
           sideFighters = [msg.lf, msg.rf];
           syncFighterNamesInHud();
@@ -1325,48 +1325,46 @@
           if (ball.trail.length > 10) ball.trail.shift();
         }
 
-        // Отправка ровно 1 пакета каждые 50мс (20 Гц — без флуда брокера и без лагов!)
+        // Отправка 1 компактного пакета каждые 66мс (15 Гц — плавно с интерполяцией и без троттлинга брокера)
         netSendTimer += dt;
-        if (netSendTimer >= 0.05) {
+        if (netSendTimer >= 0.066) {
           netSendTimer = 0;
           if (netRole === 'host') {
-            net.send({
+            const pkt = {
               t: 's',
-              px: Math.round(me.x * 10) / 10,
-              py: Math.round(me.y * 10) / 10,
+              px: Math.round(me.x),
+              py: Math.round(me.y),
               pvx: Math.round(me.vx),
               pvy: Math.round(me.vy),
-              pg: me.onGround,
-              psp: localCtrl.spike,
-              bx: Math.round(ball.x * 10) / 10,
-              by: Math.round(ball.y * 10) / 10,
+              pg: me.onGround ? 1 : 0,
+              psp: localCtrl.spike ? 1 : 0,
+              bx: Math.round(ball.x),
+              by: Math.round(ball.y),
               bvx: Math.round(ball.vx),
               bvy: Math.round(ball.vy),
               f: Math.round(ball.fuse * 10) / 10,
-              mf: ball.maxFuse,
-              al: ball.alive,
-              r: Math.round(ball.rot * 100) / 100,
+              al: ball.alive ? 1 : 0,
+              r: Math.round(ball.rot * 10) / 10,
               sc: scores,
               tc: touches,
               rl: rally,
-              m: gameMode,
-              ws: winScore,
-              lf: sideFighters[0],
-              rf: sideFighters[1],
               scr: screen,
               bw: roundWinnerSide,
-              bn: roundWinnerSide < 0 ? roundBanner : '',
-              bt: Math.round(roundBannerTimer * 100) / 100
-            });
+              bt: Math.round(roundBannerTimer * 10) / 10
+            };
+            if (roundWinnerSide < 0 && roundBannerTimer > 0 && roundBanner) {
+              pkt.bn = roundBanner;
+            }
+            net.sendVolatile(pkt);
           } else {
-            net.send({
+            net.sendVolatile({
               t: 'p',
-              x: Math.round(me.x * 10) / 10,
-              y: Math.round(me.y * 10) / 10,
+              x: Math.round(me.x),
+              y: Math.round(me.y),
               vx: Math.round(me.vx),
               vy: Math.round(me.vy),
-              g: me.onGround,
-              sp: localCtrl.spike
+              g: me.onGround ? 1 : 0,
+              sp: localCtrl.spike ? 1 : 0
             });
           }
         }

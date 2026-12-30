@@ -7,8 +7,8 @@
  */
 (function () {
   const BROKERS = [
-    { name: 'EMQX',      url: 'wss://broker.emqx.io:8084/mqtt',      firstChars: 'ABCDEFGH' },
     { name: 'HiveMQ',    url: 'wss://broker.hivemq.com:8884/mqtt',   firstChars: 'JKLMNPQR' },
+    { name: 'EMQX',      url: 'wss://broker.emqx.io:8084/mqtt',      firstChars: 'ABCDEFGH' },
     { name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt',  firstChars: 'STUVWXYZ' }
   ];
   const BODY_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -309,7 +309,7 @@
           if (!settled) {
             failAndNext();
           } else if (wasReady && this.connected) {
-            this._handleDrop('[ERR-08] Связь с сервером разорвана.');
+            this._reconnectInMatch();
           }
         }
       });
@@ -371,7 +371,7 @@
         },
         onClose: (wasReady) => {
           if (wasReady && this.connected) {
-            this._handleDrop('[ERR-08] Связь с сервером разорвана.');
+            this._reconnectInMatch();
           }
         }
       });
@@ -435,17 +435,72 @@
       }
     }
 
+    sendVolatile(obj) {
+      if (
+        this.connected &&
+        this.mqtt &&
+        this.mqtt.ready &&
+        this.mqtt.ws &&
+        this.mqtt.ws.bufferedAmount < 16384
+      ) {
+        this.mqtt.publish(this.pubTopic, obj);
+      }
+    }
+
+    _reconnectInMatch() {
+      if (!this.connected || !this.roomCode) return;
+      const broker = BROKERS[brokerIndexFromCode(this.roomCode)];
+      if (!broker) {
+        this._handleDrop('[ERR-08] Связь с сервером разорвана.');
+        return;
+      }
+      if (this.mqtt) {
+        this.mqtt.close();
+        this.mqtt = null;
+      }
+      this.clientId = makeClientId();
+      this.mqtt = new MiniMqtt(broker.url, this.clientId, {
+        onReady: () => {
+          if (!this.connected) return;
+          this.mqtt.subscribe(this.subTopic);
+          this.send({ t: 'ping', ts: performance.now() });
+        },
+        onMessage: (raw) => this._handleRaw(raw),
+        onError: () => {},
+        onClose: (wasReady) => {
+          if (wasReady && this.connected) {
+            setTimeout(() => {
+              if (this.connected && (!this.mqtt || !this.mqtt.ready)) {
+                this._reconnectInMatch();
+              }
+            }, 900);
+          }
+        }
+      });
+    }
+
     _startTimers() {
       this._stopTimers();
       this._lastRx = performance.now();
+      this._lastNudge = 0;
       this._pingTimer = setInterval(() => {
         if (this.connected) this.send({ t: 'ping', ts: performance.now() });
       }, 2000);
       this._watchdogTimer = setInterval(() => {
-        if (this.connected && performance.now() - this._lastRx > 18000) {
+        if (!this.connected) return;
+        const silentMs = performance.now() - this._lastRx;
+        if (silentMs > 18000) {
           this._handleDrop('[ERR-08] Таймаут связи с соперником (18с).');
+        } else if (silentMs > 5000 && performance.now() - this._lastNudge > 4500) {
+          this._lastNudge = performance.now();
+          if (this.mqtt && this.mqtt.ready) {
+            this.mqtt.subscribe(this.subTopic);
+            this.send({ t: 'ping', ts: performance.now() });
+          } else {
+            this._reconnectInMatch();
+          }
         }
-      }, 3000);
+      }, 2500);
     }
 
     _stopTimers() {
